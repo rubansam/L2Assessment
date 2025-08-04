@@ -1,0 +1,59 @@
+# Use root/example as user/password credentials
+
+version: '3'
+services:
+
+  backend:
+    container_name: backend
+    build: ./backend
+    ports:
+      - 5000:5000
+    environment:
+      - DATABASE_URL=postgresql://root:postgres@postgres:5432/project_management
+      - REDIS_URL=redis://redis:6379
+      - NODE_ENV=development
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT=http://localstack:4566
+      - S3_BUCKET_NAME=projectManagement-media-bucket
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
+    depends_on:
+      - postgres
+      - redis
+      - localstack
+    networks:
+      - project_management_network
+
+  frontend:
+    container_name: frontend
+    build: ./frontend
+    ports:
+      - 3000:3000
+    environment:
+      - REACT_APP_API_URL=http://localhost:5000/api
+      - REACT_APP_WS_URL=ws://localhost:5000
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm start
+    depends_on:
+      - backend
+    networks:
+      - project_management_network
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  localstack_data:
+
+networks:
+  project_management_network:
+   driver: bridge 
